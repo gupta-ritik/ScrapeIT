@@ -22,6 +22,24 @@
     "availability": "in_stock"
   },
   {
+    "sku": "iphone-17-256-black",
+    "product_id": "iphone-17-256-black",
+    "name": "Apple iPhone 17",
+    "variant": "256 GB · Black",
+    "category": "electronics",
+    "item_minor": null,
+    "availability": "unknown"
+  },
+  {
+    "sku": "iphone-17-512-black",
+    "product_id": "iphone-17-512-black",
+    "name": "Apple iPhone 17",
+    "variant": "512 GB · Black",
+    "category": "electronics",
+    "item_minor": null,
+    "availability": "unknown"
+  },
+  {
     "sku": "pixel-9-128-obsidian",
     "product_id": "pixel-9-128-obsidian",
     "name": "Google Pixel 9",

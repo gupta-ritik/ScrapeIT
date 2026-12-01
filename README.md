@@ -74,6 +74,10 @@ Set `SCRAPEIT_FEED_CONFIG` to a JSON manifest like the example below. Feed paths
 
 Each record needs a source SKU, name, explicit variant, category, currency, and timezone-aware UTC observation timestamp. Optional fields include the shared product identity, item/shipping/tax amounts in minor units, eligible postal codes, availability, and allowlisted HTTPS purchase URL. See the [fixture format](backend/fixtures/market.json) and [schema](backend/app/providers.py). Use a shared product ID only for verified equivalents. Atomically replace feed files when publishing exports.
 
+For Compose, save the manifest as `feeds.json` in the approved feed directory, set `SCRAPEIT_FEED_DIR` to that directory, and run `docker compose -f compose.yaml -f compose.feed.yaml up --build`. This override mounts the directory read-only on both services and defaults to live-only mode. New searches read the current files. The visible Compare page refreshes every 30 seconds after a feed loads, and the worker records snapshots on its configured interval. The source must publish updated exports for prices to change.
+
+The demo catalog includes the black 256 GB and 512 GB iPhone 17 variants. Their demo listings omit price and availability. The comparison cards link to Apple India and Flipkart to check current price and stock.
+
 ## Verification
 
 Run from the repository root:
