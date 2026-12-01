@@ -1,0 +1,4 @@
+# Architecture
+Clients (Next.js, Expo, extension) -> FastAPI -> search orchestration -> provider registry -> authorized data sources. Normalization and matching -> PostgreSQL. Redis cache and worker queue -> observations and alerts. AI assistant uses bounded read-only service tools, not direct database access.
+
+Monorepo: apps/web, apps/mobile, apps/extension, backend/app/{api,core,models,schemas,providers,services,matching,agents,workers}, backend/tests, backend/migrations, packages/shared-types, docs or root specs. Keep legacy Flask until replacement verified. Modular monolith first; separate worker process only where needed. Cache keys include provider, normalized query, region, postal code where relevant and currency. Set TTL per source agreement. Use correlation IDs, circuit breakers, per-provider semaphore, retry only transient authorized errors with bounded backoff. Never retry denial or CAPTCHA to circumvent it. Partial results are first-class.

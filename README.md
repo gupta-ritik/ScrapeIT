@@ -1,205 +1,97 @@
-# 🕵️‍♂️ ScrapeIT
+# ScrapeIT
 
-**ScrapeIT** is a Python + Flask based **web scraping and price comparison tool** that helps users compare product prices across **Amazon**, **Flipkart**, and **JioMart** — all in one place.
+ScrapeIT compares online shopping offers by product variant. The default catalog uses two clearly labeled demo providers. The provider registry lists 176 retail candidates, with zero live retailers enabled in the default configuration.
 
----
+## Run locally
 
-## 📘 Table of Contents
+With Docker Desktop or Docker Engine and Compose installed:
 
-1. [Overview](#-overview)
-2. [Features](#-features)
-3. [Tech Stack](#-tech-stack)
-4. [Project Structure](#-project-structure)
-5. [Installation](#-installation)
-6. [Usage](#-usage)
-7. [How It Works](#-how-it-works)
-8. [Screenshots](#-screenshots)
-9. [Known Issues](#-known-issues)
-10. [Future Improvements](#-future-improvements)
-11. [Author](#-author)
-12. [License](#-license)
-
----
-
-## 🔍 Overview
-
-**ScrapeIT** (also known as _PersonalProject2019_) is a lightweight Flask application that allows users to search for any product and instantly view the **product name**, **price**, and **image link** from the top three Indian e-commerce websites — **Amazon**, **Flipkart**, and **JioMart**.
-
-It automates the tedious process of switching between sites, making online shopping faster and smarter.
-
----
-
-## ✨ Features
-
-✅ Search any product name once — get results from **three major platforms**  
-✅ Displays product **titles**, **prices**, and **images** in a clean layout  
-✅ Built with **Flask** and **BeautifulSoup4**  
-✅ Simple and responsive frontend (HTML/CSS)  
-✅ Fully local — no database or API required  
-✅ Modular scraping functions for easy extension
-
----
-
-## 🧰 Tech Stack
-
-| Layer                | Technology                                                               |
-| -------------------- | ------------------------------------------------------------------------ |
-| **Backend**          | Python, Flask                                                            |
-| **Scraping**         | Requests, BeautifulSoup4                                                 |
-| **Frontend**         | HTML, CSS                                                                |
-| **Libraries Used**   | `flask`, `requests`, `beautifulsoup4`, `tabulate`, `selenium` (optional) |
-| **Platform Support** | Amazon India, Flipkart, JioMart                                          |
-
----
-
-## 📂 Project Structure
-
-```
-ScrapeIT/
-├── main.py                # Flask app entry point
-├── password.py            # Local credential file (if used)
-├── templates/
-│   ├── index.html         # Homepage (search input)
-│   └── result.html        # Comparison results page
-├── static/
-│   ├── style.css          # Styling for pages
-│   └── ...                # Other static assets
-├── git_images/            # Screenshots for README
-├── requirements.txt       # Python dependencies
-└── README.md              # Documentation (this file)
+```sh
+docker compose up --build
 ```
 
----
+Open [ScrapeIT](http://localhost:3000). The API documentation is at [localhost:8000/docs](http://localhost:8000/docs). PostgreSQL stores accounts, watchlists, observations, and alerts. Redis caches completed searches. The worker records observations and checks live offers against saved targets.
 
-## ⚙️ Installation
+For development without Docker, install Python 3.14 and Node.js 22 or newer. From the repository root:
 
-### 1. Clone the Repository
-
-```bash
-git clone https://github.com/gupta-ritik/ScrapeIT.git
-cd ScrapeIT
+```powershell
+python -m venv .venv
+.venv/Scripts/python -m pip install -r requirements.txt
+.venv/Scripts/python -m uvicorn backend.app.main:app --host 127.0.0.1 --port 8000
 ```
 
-### 2. Create a Virtual Environment (Recommended)
+In a second terminal:
 
-```bash
-python -m venv venv
-# Activate it
-# Windows:
-venv\Scripts\activate
-# macOS/Linux:
-source venv/bin/activate
+```powershell
+cd apps/web
+npm ci
+npm run dev
 ```
 
-### 3. Install Dependencies
+The local API uses SQLite by default. Run `.venv/Scripts/python -m backend.app.worker --once` from the repository root to populate the demo history, or omit `--once` to run continuously. On Unix, use `.venv/bin/python`.
 
-```bash
-pip install -r requirements.txt
+Search for iPhone 15, headphones, or basmati rice to compare demo variants. A demo grocery offer exercises postal-code availability with `110001`, `400001`, or `560001`. Select USD and search for Sony headphones to try a separate currency with unknown tax. The basket estimates the sum of eligible listed unit totals. Bundle discounts and combined shipping require provider order-level data.
+
+The legacy Flask UI remains available through `python main.py` at port 5000 and uses the same offline fixture catalog.
+
+## Clients
+
+- **Web** supports progressive search, product comparison, provider status, price history, a watchlist, in-app alerts, a calculator, basket estimates, and a LangGraph shopping assistant. The assistant uses catalog evidence and deterministic price selection. Web sessions are held in memory and require sign-in again after reloading.
+- **Android** lives in [apps/mobile](apps/mobile). Run `npm ci` and `npm run android` there with an Android emulator and a compatible Expo development environment. The Android emulator defaults to `http://10.0.2.2:8000`. Set `EXPO_PUBLIC_API_URL` for another API origin and use HTTPS outside local development. Android includes search, watchlist, and alert inbox. Configure alert targets in the web UI.
+- **Chromium extension** lives in [apps/extension](apps/extension). Enable Developer mode on the browser's extensions page and load that folder as an unpacked extension. The popup calls the local API on explicit searches. It has no content scripts, tab access, or background collection.
+
+## Configuration
+
+| Variable | Default | Purpose |
+| --- | --- | --- |
+| `SCRAPEIT_DEMO` | `true` | Include the demo catalog |
+| `SCRAPEIT_DATABASE_URL` | `.scrapeit.sqlite3` | SQLite path or PostgreSQL URL |
+| `SCRAPEIT_REDIS_URL` | Unset | Shared search cache. Uses bounded in-process cache when unset |
+| `SCRAPEIT_FEED_CONFIG` | Unset | Path to the approved-feed manifest |
+| `SCRAPEIT_WEB_ORIGINS` | Localhost and 127.0.0.1 on port 3000 | Comma-separated browser origins |
+| `SCRAPEIT_PROVIDER_TIMEOUT` | `2` seconds | Provider deadline, including waiting for capacity |
+| `SCRAPEIT_CACHE_SECONDS` | `45` seconds | Search cache TTL. Use an agreement-compatible value |
+| `SCRAPEIT_WORKER_INTERVAL` | `300` seconds | Observation cycle interval |
+| `NEXT_PUBLIC_API_URL` | `http://localhost:8000` | Web API origin at build time. Compose builds with `/api` |
+| `SCRAPEIT_API_PORT`, `SCRAPEIT_WEB_PORT` | `8000`, `3000` | Compose host ports |
+
+## Enable an approved feed
+
+Record the provider's written approval, allowed domains, API or feed contract, region, data limits, and refresh schedule. Keep the upstream importer and its credentials private. The implemented adapter imports a local JSON feed exported by an authorized operator. It makes no retailer network requests.
+
+Set `SCRAPEIT_FEED_CONFIG` to a JSON manifest like the example below. Feed paths resolve relative to the manifest. Mount the manifest and feeds read-only in both backend and worker containers. Explicitly list each allowed product-link hostname.
+
+```json
+[
+  {
+    "provider": "croma",
+    "approval_reference": "replace-with-your-signed-feed-approval",
+    "domains": ["www.croma.com"],
+    "path": "croma.json"
+  }
+]
 ```
 
-> If `requirements.txt` is missing, install manually:
+Each record needs a source SKU, name, explicit variant, category, currency, and timezone-aware UTC observation timestamp. Optional fields include the shared product identity, item/shipping/tax amounts in minor units, eligible postal codes, availability, and allowlisted HTTPS purchase URL. See the [fixture format](backend/fixtures/market.json) and [schema](backend/app/providers.py). Use a shared product ID only for verified equivalents. Atomically replace feed files when publishing exports.
 
-```bash
-pip install flask requests beautifulsoup4 tabulate selenium
+## Verification
+
+Run from the repository root:
+
+```powershell
+.venv/Scripts/python -m ruff check backend main.py
+.venv/Scripts/python -m mypy backend/app
+.venv/Scripts/python -m pytest -q
 ```
 
-### 4. Run the Application
+In `apps/web`, run `npm run lint`, `npm run typecheck`, and `npm run build`. With the local web and API running, run `npx playwright install chromium` and `npm test`. In `apps/mobile`, run `npm run typecheck` and `npm run build`. The latter exports the Android bundle.
 
-```bash
-python main.py
-```
+Run `python -m backend.export_schema` and then `npm run generate:api` in `apps/web` after editing the API contract.
 
-### 5. Open in Browser
+## Deployment and release boundaries
 
-Visit: [http://127.0.0.1:5000](http://127.0.0.1:5000)
+Compose is a local setup. Before public deployment, provision database credentials and backups, configure HTTPS, apply request limits at the gateway, and run database migration and restore checks against a copy of production data. Roll back application images as a unit. Restore a database backup if a future migration breaks compatibility. Application exceptions include an `X-Request-ID` for correlation. Worker outcomes are emitted to logs.
 
+Historical analysis uses non-demo in-stock observations. The 30-day median needs five observation days. A one-day forecast is emitted only when the tested method outperforms a last-price baseline with at least ten consecutive-day evaluations. The assistant relies on the catalog and does not require a paid model.
 
-
----
-
-## 🧠 How It Works
-
-1. **User Input:**  
-   The user enters a search query (e.g., “iPhone 14 Pro”) on the home page.
-
-2. **Scraping Process:**
-
-   - Flask receives the request.
-   - For each website (Amazon, Flipkart, JioMart), a separate scraping function runs.
-   - These functions:
-     - Construct the search URL
-     - Fetch the HTML page via `requests`
-     - Parse it using `BeautifulSoup`
-     - Extract product names, prices, and image URLs
-
-3. **Data Aggregation:**  
-   The results from all platforms are combined into a Python dictionary/list.
-
-4. **Display:**  
-   Flask passes this data to `result.html`, which renders it in a neatly formatted table or card layout.
-
-5. **Result:**  
-   You get a quick **side-by-side price comparison** across three e-commerce sites.
-
----
-
-## 🖼️ Screenshots
-
-### 🏠 Home Page
-
-![Home Page](git_images/home.png)
-
-### 📊 Comparison Results
-
-![Result Page](git_images/amazon.png)
-
-_(If the screenshots have different filenames, update the links above accordingly.)_
-
----
-
-## ⚠️ Known Issues
-
-- Websites may change their **HTML structure**, which can break the scraping logic.
-- Some items might not appear due to **dynamic JS loading** or **CAPTCHA blocks**.
-- Amazon / Flipkart may temporarily block frequent scraping requests.
-- No data persistence — each search is re-scraped every time.
-
----
-
-## 🚀 Future Improvements
-
-- ✅ Add database (SQLite / MongoDB) to cache recent searches
-- ✅ Add more e-commerce sites (e.g., Myntra, eBay)
-- ✅ Add asynchronous scraping for faster performance
-- ✅ Integrate Selenium / Playwright for JS-rendered pages
-- ✅ Add price-trend tracking over time
-- ✅ Add user login to save favorite searches
-- ✅ Add API endpoint for external integration
-
----
-
-## 👨‍💻 Author
-
-**Ritik Gupta**  
-📧 [ritiknitc@gmail.com](mailto:ritiknitc@gmail.com)  
-🔗 [GitHub Profile](https://github.com/gupta-ritik)
-
----
-
-## 📜 License
-
-This project is open-source under the **MIT License** — feel free to use, modify, and distribute it as long as proper credit is given.
-
----
-
-## ⭐ Support
-
-If you like this project:
-
-- 🌟 Star this repository
-- 🍴 Fork it to make your own improvements
-- 🐛 Submit an issue or PR if you find bugs
-
----
-
-> _“Scrape smart, shop smarter — with ScrapeIT.”_
+The checkout occurs on retailer sites. Public deployment, retailer approval and integration verification, push delivery, a signed Android build, and Chrome Web Store publication require separate release work. The earlier README stated MIT, but the Git tree contains no license file. The owner should confirm the license before distribution.
