@@ -1,0 +1,135 @@
+[
+  {
+    "sku": "iphone-15-128-black",
+    "product_id": "iphone-15-128-black",
+    "name": "Apple iPhone 15",
+    "variant": "128 GB · Black",
+    "category": "electronics",
+    "item_minor": 4999900,
+    "shipping_minor": 0,
+    "tax_minor": 0,
+    "availability": "in_stock"
+  },
+  {
+    "sku": "iphone-15-256-black",
+    "product_id": "iphone-15-256-black",
+    "name": "Apple iPhone 15",
+    "variant": "256 GB · Black",
+    "category": "electronics",
+    "item_minor": 5799900,
+    "shipping_minor": 0,
+    "tax_minor": 0,
+    "availability": "in_stock"
+  },
+  {
+    "sku": "pixel-9-128-obsidian",
+    "product_id": "pixel-9-128-obsidian",
+    "name": "Google Pixel 9",
+    "variant": "128 GB · Obsidian",
+    "category": "electronics",
+    "item_minor": 5899900,
+    "shipping_minor": 0,
+    "tax_minor": 0,
+    "availability": "in_stock"
+  },
+  {
+    "sku": "sony-wh1000xm5-black",
+    "product_id": "sony-wh1000xm5-black",
+    "name": "Sony WH-1000XM5 Headphones",
+    "variant": "Wireless · Black",
+    "category": "electronics",
+    "item_minor": 2499900,
+    "shipping_minor": 0,
+    "tax_minor": 0,
+    "availability": "in_stock"
+  },
+  {
+    "sku": "galaxy-s24-256-black",
+    "product_id": "galaxy-s24-256-black",
+    "name": "Samsung Galaxy S24",
+    "variant": "256 GB · Onyx Black",
+    "category": "electronics",
+    "item_minor": 4499900,
+    "shipping_minor": 0,
+    "tax_minor": 0,
+    "availability": "in_stock"
+  },
+  {
+    "sku": "basmati-rice-1kg",
+    "product_id": "basmati-rice-1kg",
+    "name": "Basmati Rice",
+    "variant": "Long grain · 1 kg",
+    "category": "grocery",
+    "item_minor": 17900,
+    "shipping_minor": 3900,
+    "tax_minor": 0,
+    "availability": "in_stock"
+  },
+  {
+    "sku": "rolled-oats-1kg",
+    "product_id": "rolled-oats-1kg",
+    "name": "Rolled Oats",
+    "variant": "Whole grain · 1 kg",
+    "category": "grocery",
+    "item_minor": 24000,
+    "shipping_minor": 0,
+    "tax_minor": 0,
+    "availability": "in_stock"
+  },
+  {
+    "sku": "atomic-habits-paperback",
+    "product_id": "atomic-habits-paperback",
+    "name": "Atomic Habits",
+    "variant": "James Clear · Paperback · English",
+    "category": "books",
+    "item_minor": 44900,
+    "shipping_minor": 0,
+    "tax_minor": 0,
+    "availability": "in_stock"
+  },
+  {
+    "sku": "desk-lamp-white",
+    "product_id": "desk-lamp-white",
+    "name": "LED Desk Lamp",
+    "variant": "5 W · White",
+    "category": "home",
+    "item_minor": 129900,
+    "shipping_minor": 0,
+    "tax_minor": 0,
+    "availability": "in_stock"
+  },
+  {
+    "sku": "canvas-sneakers-8",
+    "product_id": "canvas-sneakers-8",
+    "name": "Canvas Sneakers",
+    "variant": "UK 8 · White",
+    "category": "fashion",
+    "item_minor": 199900,
+    "shipping_minor": 0,
+    "tax_minor": 0,
+    "availability": "in_stock"
+  },
+  {
+    "sku": "mineral-sunscreen-50",
+    "product_id": "mineral-sunscreen-50",
+    "name": "Mineral Sunscreen",
+    "variant": "SPF 50 · 50 ml",
+    "category": "beauty",
+    "item_minor": 64900,
+    "shipping_minor": 0,
+    "tax_minor": 0,
+    "availability": "in_stock"
+  },
+  {
+    "sku": "headphones-us",
+    "product_id": "sony-wh1000xm5-black",
+    "name": "Sony WH-1000XM5 Headphones",
+    "variant": "Wireless · Black",
+    "category": "electronics",
+    "currency": "USD",
+    "item_minor": 34999,
+    "shipping_minor": 0,
+    "tax_minor": null,
+    "availability": "unknown"
+  }
+]

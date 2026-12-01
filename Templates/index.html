@@ -331,8 +331,8 @@
             <nav>
                 <ul class="nav__links">
                     <li><a href="https://pypi.org/project/beautifulsoup4/" target="_blank">📦 Modules</a></li>
-                    <li><a href="http://127.0.0.1:5000/">🏠 Home</a></li>
-                    <li><a href="https://github.com/gupta-ritik" target="_blank">💻 GitHub</a></li>
+                    <li><a href="{{ url_for('home') }}">🏠 Home</a></li>
+                    <li><a href="https://github.com/gupta-ritik/ScrapeIT" target="_blank">💻 GitHub</a></li>
                 </ul>
             </nav>
         </header>
@@ -340,7 +340,7 @@
         <div class="main-card">
             <div class="logo">🛒</div>
             <h1>Scrape.it()</h1>
-            <p class="subtitle">Compare prices across Amazon, Flipkart & Jiomart instantly</p>
+            <p class="subtitle">Compare item prices in the demo catalog</p>
 
             {% if error %}
             <div class="error">
@@ -350,7 +350,7 @@
 
             <form method="POST" class="search-form" onsubmit="showLoading()">
                 <div class="search-container">
-                    <input type="text" name="u" class="search-input"
+                    <input type="text" name="u" aria-label="Search products" minlength="2" maxlength="120" class="search-input"
                         placeholder="Search for products... (e.g., iPhone 15, laptop, headphones)" required autofocus>
                 </div>
                 <button type="submit" class="search-btn">
@@ -361,7 +361,7 @@
             <div class="loading" id="loading">
                 <div class="loading-spinner"></div>
                 <p style="margin-top: 15px; color: #718096; font-size: 14px;">
-                    Scraping prices... This may take 10-15 seconds
+                    Searching the demo catalog…
                 </p>
             </div>
 
@@ -372,11 +372,11 @@
                 </div>
                 <div class="feature">
                     <div class="feature-icon">💰</div>
-                    <div class="feature-text">Best Prices</div>
+                    <div class="feature-text">Item prices</div>
                 </div>
                 <div class="feature">
                     <div class="feature-icon">⭐</div>
-                    <div class="feature-text">With Ratings</div>
+                    <div class="feature-text">Product variants</div>
                 </div>
             </div>
         </div>
