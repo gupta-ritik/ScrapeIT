@@ -1,0 +1,8 @@
+{
+  "manifest_version": 3,
+  "name": "ScrapeIT",
+  "version": "2.0.0",
+  "description": "Compare prices using your local ScrapeIT API.",
+  "action": { "default_popup": "popup.html" },
+  "host_permissions": ["http://localhost:8000/*", "http://127.0.0.1:8000/*"]
+}

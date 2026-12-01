@@ -1,0 +1,9 @@
+body { width: 305px; padding: 16px; font: 14px system-ui; background: #f8f5ef; color: #211913; }
+h1 { margin: 0 0 12px; font-size: 22px; }
+.search { display: flex; gap: 5px; margin-top: 5px; }
+input, button { border: 1px solid #c8b9aa; border-radius: 6px; min-height: 36px; padding: 0 8px; }
+input { flex: 1; min-width: 0; }
+button { background: #a0321e; color: white; cursor: pointer; }
+ul { padding-left: 19px; }
+li { margin: 10px 0; }
+a { color: #902a1a; text-underline-offset: 3px; }

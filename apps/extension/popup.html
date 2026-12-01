@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width">
+  <title>ScrapeIT</title>
+  <link rel="stylesheet" href="popup.css">
+  <script src="popup.js" defer></script>
+</head>
+<body>
+  <h1>ScrapeIT</h1>
+  <form>
+    <label for="product">Product name</label>
+    <div class="search">
+      <input id="product" name="product" required minlength="2" maxlength="120" placeholder="iPhone 15">
+      <button>Compare</button>
+    </div>
+  </form>
+  <p id="status" role="status"></p>
+  <ul id="results"></ul>
+  <a href="http://localhost:3000" target="_blank" rel="noopener noreferrer">Open ScrapeIT web ↗</a>
+</body>
+</html>
