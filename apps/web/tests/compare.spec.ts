@@ -15,9 +15,8 @@ test("finds iPhone 17 without a space and offers an official price link", async 
 
 test("refreshes visible offers after a live feed loads", async ({ page }) => {
   await page.clock.install();
-  let reads = 0;
+  let feedPrice = 200000;
   await page.route(/\/search\/stream\?/, route => {
-    reads += 1;
     return route.fulfill({
       contentType: "application/x-ndjson",
       body: JSON.stringify({
@@ -27,7 +26,7 @@ test("refreshes visible offers after a live feed loads", async ({ page }) => {
           id: "test-live-phone", name: "Feed Test Phone", variant: "128 GB", category: "electronics",
           offers: [{
             id: "test-feed:test-live-phone", product_id: "test-live-phone", provider: "test-feed",
-            seller: "Test feed", source: "live", currency: "INR", total_minor: reads === 1 ? 200000 : 190000,
+            seller: "Test feed", source: "live", currency: "INR", total_minor: feedPrice,
             availability: "in_stock", observed_at: "2026-01-01T00:00:00Z", stale: false,
           }],
         }],
@@ -38,6 +37,7 @@ test("refreshes visible offers after a live feed loads", async ({ page }) => {
   const comparison = page.getByRole("complementary", { name: "Comparison preview" });
   await expect(comparison).toContainText("₹2,000");
   await expect(page.getByRole("status").first()).toHaveText("1 matching variant");
+  feedPrice = 190000;
   await page.clock.fastForward(31_000);
   await expect(comparison).toContainText("₹1,900");
 });
