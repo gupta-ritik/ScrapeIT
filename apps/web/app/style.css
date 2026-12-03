@@ -80,6 +80,9 @@ small { display: block; }
 label { display: grid; gap: .35rem; font-weight: 600; font-size: .92rem; }
 .check { display: flex; align-items: center; min-height: 44px; }
 .result-status { margin: 16px 0 12px; min-height: 24px; color: var(--muted); }
+.filters + .products { margin-top: 18px; }
+.empty-results { margin-top: 16px; }
+.retailer-search a { display: inline-flex; align-items: center; min-height: 44px; }
 .text-button { text-decoration: underline; color: var(--accent); padding: 0; }
 .products { display: grid; grid-template-columns: repeat(3, minmax(0,1fr)); gap: 16px; }
 .product, .panel { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 20px; }

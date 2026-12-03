@@ -9,9 +9,18 @@ import {
 } from "./api";
 
 const categories = ["electronics", "grocery", "books", "home", "fashion", "beauty"];
-const examples = ["iPhone 15", "Headphones", "Basmati rice"];
+const examples = ["iPhone 17", "iPhone 15", "Headphones", "Basmati rice"];
 const pages = ["Compare", "Saved", "Basket", "Assistant", "Providers"] as const;
 type Page = typeof pages[number];
+
+const appleListings: Record<string, string> = {
+  "iphone-17-256-black": "https://www.apple.com/in/shop/buy-iphone/iphone-17/6.3%22-display-256gb-black",
+  "iphone-17-512-black": "https://www.apple.com/in/shop/buy-iphone/iphone-17/6.3%22-display-512gb-black",
+};
+
+function flipkartSearch(query: string) {
+  return "https://www.flipkart.com/search?" + new URLSearchParams({ q: query });
+}
 
 function OfferRows({ offers }: { offers: Offer[] }) {
   const ceiling = Math.max(0, ...offers.map(offer => offer.total_minor ?? 0));
@@ -20,6 +29,7 @@ function OfferRows({ offers }: { offers: Offer[] }) {
       <div><strong>{offer.seller}</strong><small>
         {offer.source === "demo" ? "Demo · " : ""}{offer.stale ? "Stale · " : ""}
         {offer.availability === "unknown" ? "Availability unknown" : offer.availability.replaceAll("_", " ")}
+        {offer.source === "live" && ` · Updated ${new Date(offer.observed_at).toLocaleString()}`}
       </small></div>
       <div className="offer-end"><strong>{money(offer.total_minor, offer.currency)}</strong>
         {offer.url && <a href={offer.url} target="_blank" rel="noopener noreferrer">Visit retailer ↗</a>}
@@ -36,14 +46,17 @@ export default function Dashboard() {
   const [query, setQuery] = useState("");
   const [selected, setSelected] = useState<Product | null>(null);
   const [currency, setCurrency] = useState<Currency>("INR");
+  const [searchedCurrency, setSearchedCurrency] = useState<Currency>("INR");
   const [category, setCategory] = useState("");
   const [sort, setSort] = useState("relevance");
   const [postal, setPostal] = useState("");
   const [limit, setLimit] = useState("");
   const [inStock, setInStock] = useState(false);
+  const [appliedSearch, setAppliedSearch] = useState("q=Browse+all");
   const [result, setResult] = useState<Result | null>(null);
   const [busy, setBusy] = useState(true);
   const [searchError, setSearchError] = useState("");
+  const [refreshError, setRefreshError] = useState("");
   const [session, setSession] = useState<Session | null>(null);
   const [accountOpen, setAccountOpen] = useState(false);
   const [watches, setWatches] = useState<Watch[]>([]);
@@ -62,14 +75,17 @@ export default function Dashboard() {
   const detailsController = useRef<AbortController | null>(null);
   const closeDetail = useRef<HTMLDialogElement>(null);
   const accountDialog = useRef<HTMLDialogElement>(null);
+  const canRefreshLive = result?.providers.some(provider => provider.state === "verified") ?? false;
 
   const runSearch = useCallback(async (term: string, params = new URLSearchParams()) => {
     controller.current?.abort();
     const current = new AbortController();
     controller.current = current;
     params.set("q", term.trim() || "Browse all");
+    setAppliedSearch(params.toString());
     setBusy(true);
     setSearchError("");
+    setRefreshError("");
     setResult(null);
     try {
       await search(params, current.signal, setResult);
@@ -79,6 +95,32 @@ export default function Dashboard() {
       if (!current.signal.aborted) setBusy(false);
     }
   }, []);
+
+  useEffect(() => {
+    if (busy || !canRefreshLive || page !== "Compare") return;
+    let refresh: AbortController | undefined;
+    const timer = window.setInterval(() => {
+      if (refresh || document.visibilityState !== "visible") return;
+      const current = new AbortController();
+      refresh = current;
+      let latest: Result | undefined;
+      void search(new URLSearchParams(appliedSearch), current.signal, snapshot => { latest = snapshot; })
+        .then(() => {
+          if (current.signal.aborted) return;
+          if (latest && !latest.partial) {
+            setResult(latest);
+            setRefreshError("");
+          } else {
+            setRefreshError("A retailer feed did not refresh. Showing the previous results.");
+          }
+        })
+        .catch(() => {
+          if (!current.signal.aborted) setRefreshError("Could not refresh the retailer feeds. Showing the previous results.");
+        })
+        .finally(() => { refresh = undefined; });
+    }, 30_000);
+    return () => { window.clearInterval(timer); refresh?.abort(); };
+  }, [appliedSearch, busy, canRefreshLive, page]);
 
   useEffect(() => {
     const initial = new AbortController();
@@ -100,6 +142,7 @@ export default function Dashboard() {
       if (postal) params.set("postal_code", postal);
       const max = minor(limit);
       if (max !== null) params.set("max_price", String(max));
+      setSearchedCurrency(currency);
       void runSearch(term, params);
     } catch (error) {
       setSearchError(message(error));
@@ -279,9 +322,14 @@ export default function Dashboard() {
             <label className="search-label" htmlFor="search">Search products</label>
             <form className="search" onSubmit={event => { event.preventDefault(); submitSearch(); }}>
               <input id="search" value={query} onChange={event => setQuery(event.target.value)}
-                minLength={2} maxLength={120} placeholder="Try iPhone 15 or headphones" />
+                minLength={2} maxLength={120} placeholder="Try iPhone 17 or headphones" />
               <button className="primary">Compare prices <span aria-hidden="true">↗</span></button>
             </form>
+            <div className="result-status" role="status">
+              {searchError || refreshError || (busy ? "Finding offers…" : result ?
+                result.products.length + (result.products.length === 1 ? " matching variant" : " matching variants") : "")}
+            </div>
+            {result && !busy && <a href="#results">View search results ↓</a>}
           </div>
           <aside className="preview" aria-label="Comparison preview">
             <div className="preview-top"><span className="indicator" /> Comparison preview
@@ -296,8 +344,10 @@ export default function Dashboard() {
           </aside>
         </section>
         <section className="workspace" aria-labelledby="results">
-          <div className="workspace-heading"><h2 id="results">Compare products</h2>
-            <p>Demo offers are examples. Live offers appear when a retailer feed is enabled.</p></div>
+          <div className="workspace-heading"><h2 id="results">{result && result.query !== "Browse all" ? `Results for ${result.query}` : "Compare products"}</h2>
+            <p>{result?.products.some(product => product.offers.some(offer => offer.source === "live")) ?
+              "Retailer feeds refresh every 30 seconds while this page is open. Offers show the retailer’s last observation." :
+              "No live retailer offers loaded for this search. Demo results are labeled."}</p></div>
           <div className="examples" aria-label="Example searches">{examples.map(example => <button className="outline" key={example}
             onClick={() => { setQuery(example); submitSearch(example); }}>{example}</button>)}</div>
           <form className="filters" onSubmit={event => { event.preventDefault(); submitSearch(); }}>
@@ -317,15 +367,23 @@ export default function Dashboard() {
             <label className="check"><input type="checkbox" checked={inStock} onChange={event => setInStock(event.target.checked)} /> In stock</label>
             <button className="outline">Apply filters</button>
           </form>
-          <div role="status" className="result-status">
-            {searchError || (busy ? "Finding offers…" : result ? result.products.length + " matching variants" : "")}
-            {providerIssues.length > 0 && <span> · Some providers are unavailable. <button className="text-button" onClick={() => navigate("Providers")}>View providers</button></span>}
-          </div>
-          {result && !result.products.length && !busy && <p className="panel">No matching products. Try a shorter search or clear a filter.</p>}
+          {providerIssues.length > 0 && <p className="result-status">Some providers are unavailable. <button className="text-button" onClick={() => navigate("Providers")}>View providers</button></p>}
+          {result && !result.products.length && !busy && <div className="panel empty-results">
+            <p>No catalog match. Try a shorter search or clear a filter.</p>
+            {searchedCurrency === "INR" && result.query !== "Browse all" && <div className="inline retailer-search">
+              <a href={"https://www.amazon.in/s?" + new URLSearchParams({ k: result.query })} target="_blank" rel="noopener noreferrer">Search Amazon India ↗</a>
+              <a href={flipkartSearch(result.query)} target="_blank" rel="noopener noreferrer">Search Flipkart ↗</a>
+            </div>}
+          </div>}
           <div className="products">{result?.products.map(product => <article className="product" key={product.id}>
             <div className="product-heading"><span className="category">{product.category}</span>
               <h3>{product.name}</h3><p>{product.variant}</p></div>
             <OfferRows offers={product.offers} />
+            {appleListings[product.id] && <div className="inline retailer-search">
+              <a href={appleListings[product.id]} target="_blank" rel="noopener noreferrer">Check price and stock at Apple India ↗</a>
+              <a href={flipkartSearch(product.name + " " + product.variant.replace(" · ", " "))}
+                target="_blank" rel="noopener noreferrer">Find this variant on Flipkart ↗</a>
+            </div>}
             <button className="outline" onClick={() => detail(product)}>View comparison <span aria-hidden="true">↗</span></button>
           </article>)}</div>
         </section>

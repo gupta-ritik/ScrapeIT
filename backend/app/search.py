@@ -31,7 +31,8 @@ CATEGORY_RULES: dict[Category, tuple[str, ...]] = {
 
 
 def words(value: str) -> set[str]:
-    return set(re.findall(r"[^\W_]+", value.casefold()))
+    normalized = re.sub(r"(?<=\d)(?=(?:gb|tb|ml|kg|hz|w|mm)\b)", " ", value.casefold())
+    return set(re.findall(r"[^\W\d_]+|\d+[^\W\d_]*", normalized))
 
 
 def category_of(query: SearchQuery) -> Category | None:
@@ -50,6 +51,7 @@ class Search:
     def __init__(self, settings: Settings):
         self.settings = settings
         self.providers = registry(settings)
+        self.has_live_feeds = any(provider.source == "live" for provider in self.providers)
         self.limits = {provider.id: asyncio.Semaphore(2) for provider in self.providers}
         self.capacity = asyncio.Semaphore(8)
         self.failures: dict[str, tuple[int, float]] = {}
@@ -75,7 +77,6 @@ class Search:
     async def fetch(
         self, provider: Provider, query: SearchQuery, product_ids: set[str] | None = None,
     ) -> tuple[ProviderStatus, list[tuple[Listing, Offer]]]:
-        now = datetime.now(UTC)
         attempts, retry_after = self.failures.get(provider.id, (0, 0.0))
         if attempts >= 3 and monotonic() < retry_after:
             return self.status(provider).model_copy(update={"state": "error", "detail": "Provider temporarily paused"}), []
@@ -85,12 +86,14 @@ class Search:
             async with asyncio.timeout(self.settings.provider_timeout):
                 async with self.limits[provider.id], self.capacity:
                     rows = await provider.listings()
+            now = datetime.now(UTC)
+            requested = words(query.q)
             matches = [
                 (row, provider.offer(row, query, now)) for row in rows
                 if row.currency == query.currency and (not query.category or row.category == query.category)
                 and (product_ids is None or provider.identity(row) in product_ids)
                 and (query.q == "Browse all" or (
-                    words(query.q) and words(query.q) <= words(f"{row.name} {row.variant} {row.category}")
+                    requested and requested <= words(f"{row.name} {row.variant} {row.category}")
                 ))
             ]
         except TimeoutError:
@@ -168,9 +171,9 @@ class Search:
             await asyncio.gather(*tasks, return_exceptions=True)
 
     async def run(self, query: SearchQuery, *, fresh: bool = False) -> SearchResult:
-        key = f"scrapeit:v1:{query.model_dump_json()}"
+        key = f"scrapeit:v2:{int(self.settings.demo)}:{query.model_dump_json()}"
         cached = self.cache.get(key)
-        if not fresh:
+        if not fresh and not self.has_live_feeds:
             if cached and monotonic() < cached[0]:
                 return cached[1]
             if self.redis is not None:
@@ -182,7 +185,7 @@ class Search:
                     logger.warning("Search cache read failed")
         async for snapshot in self.stream(query):
             result = snapshot
-        if not result.partial:
+        if not result.partial and not self.has_live_feeds:
             ttl = self.settings.cache_seconds
             self.cache[key] = (monotonic() + ttl, result)
             self.cache.move_to_end(key)

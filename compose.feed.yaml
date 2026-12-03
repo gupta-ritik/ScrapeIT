@@ -1,0 +1,13 @@
+services:
+  api:
+    environment:
+      SCRAPEIT_FEED_CONFIG: /feeds/feeds.json
+      SCRAPEIT_DEMO: "${SCRAPEIT_DEMO:-false}"
+    volumes:
+      - "${SCRAPEIT_FEED_DIR:?Set SCRAPEIT_FEED_DIR to the approved feed directory}:/feeds:ro"
+  worker:
+    environment:
+      SCRAPEIT_FEED_CONFIG: /feeds/feeds.json
+      SCRAPEIT_DEMO: "${SCRAPEIT_DEMO:-false}"
+    volumes:
+      - "${SCRAPEIT_FEED_DIR:?Set SCRAPEIT_FEED_DIR to the approved feed directory}:/feeds:ro"

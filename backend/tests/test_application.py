@@ -53,6 +53,19 @@ def test_search_groups_exact_variants_and_reports_source(client: TestClient):
     assert client.get("/search", params={"q": "a&?<script>"}).status_code == 200
 
 
+@pytest.mark.parametrize("query", ["iphone17", "iPhone 17", "IPHONE-17"])
+def test_iphone_17_catalog_search(client: TestClient, query: str):
+    result = client.get("/search", params={"q": query}).json()
+    assert result["category"] == "electronics"
+    assert [product["id"] for product in result["products"]] == ["iphone-17-256-black", "iphone-17-512-black"]
+    for product in result["products"]:
+        assert product["offers"][0]["total_minor"] is None
+        assert product["offers"][0]["source"] == "demo"
+    specific = client.get("/search", params={"q": "iphone 17 256GB"}).json()
+    assert [product["id"] for product in specific["products"]] == ["iphone-17-256-black"]
+    assert client.get("/search", params={"q": "iphone17e"}).json()["products"] == []
+
+
 def test_unknown_total_postal_and_currency(client: TestClient):
     rice = client.get("/search", params={"q": "basmati rice", "postal_code": "560001"}).json()
     assert [o["total_minor"] for o in rice["products"][0]["offers"]] == [18900, 21800]
@@ -136,6 +149,13 @@ def test_live_feed_validation_and_alerts(settings: Settings, tmp_path: Path):
         assert len(inbox) == 1 and inbox[0]["total_minor"] == 35000
         assert client.post(f"/alerts/{inbox[0]['id']}/read", headers=account).status_code == 204
         assert client.get("/alerts", headers=account).json()[0]["read"] is True
+        row["item_minor"] = 35900
+        row["observed_at"] = datetime.now(UTC).isoformat()
+        updated = feed.with_suffix(".pending")
+        updated.write_text(json.dumps([row]), encoding="utf-8")
+        updated.replace(feed)
+        refreshed = client.get("/search", params={"q": "example phone"}).json()
+        assert refreshed["products"][0]["offers"][0]["total_minor"] == 35900
         row["url"] = "https://example.com.attacker.invalid/example-phone"
         feed.write_text(json.dumps([row]), encoding="utf-8")
         result = client.get("/search", params={"q": "example phone", "sort": "price_desc"}).json()
